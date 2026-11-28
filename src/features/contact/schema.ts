@@ -37,7 +37,8 @@ export function fieldErrorsFrom(error: z.ZodError): FieldErrors {
   const errors: FieldErrors = {};
   for (const issue of error.issues) {
     const field: ContactField | undefined = issue.path[0] as
-      ContactField | undefined;
+      | ContactField
+      | undefined;
     if (!field) {
       continue;
     }
