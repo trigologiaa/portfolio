@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   type ContactDeps,
-  ContactResult,
+  type ContactResult,
   handleContact,
 } from "@/features/contact/handle-contact";
 
@@ -110,5 +110,21 @@ describe("handleContact", (): void => {
       makeDeps(),
     );
     expect(result).toEqual({ status: 200, body: { ok: true } });
+  });
+
+  it("answers 429 and sends nothing when the IP exceed the limit", async (): Promise<void> => {
+    const deps: ContactDeps = makeDeps({ rateLimit: vi.fn(async () => false) });
+    const result: ContactResult = await handleContact(valid, deps);
+    expect(result).toEqual({
+      status: 429,
+      body: { ok: false, error: "rate_limited" },
+    });
+    expect(deps.sendEmail).not.toHaveBeenCalled();
+  });
+
+  it("asks the limiter about the IP of the visitor", async (): Promise<void> => {
+    const deps: ContactDeps = makeDeps({ ip: "198.51.100.9" });
+    await handleContact(valid, deps);
+    expect(deps.rateLimit).toHaveBeenCalledWith("198.51.100.9");
   });
 });

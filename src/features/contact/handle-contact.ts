@@ -58,6 +58,15 @@ export async function handleContact(
       },
     };
   }
+  if (!(await deps.rateLimit(deps.ip))) {
+    return {
+      status: 429,
+      body: {
+        ok: false,
+        error: "rate_limited",
+      },
+    };
+  }
   await deps.sendEmail(buildEmailMessage(parsed.data, locale));
   return {
     status: 200,
