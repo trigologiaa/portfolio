@@ -1,0 +1,60 @@
+import type { ZodSafeParseResult } from "zod";
+import { buildEmailMessage, type EmailMessage } from "./email-message";
+import {
+  type ContactInput,
+  contactSchema,
+  type FieldErrors,
+  fieldErrorsFrom,
+} from "./schema";
+
+export interface ContactDeps {
+  ip: string;
+  rateLimit: (ip: string) => Promise<boolean>;
+  sendEmail: (message: EmailMessage) => Promise<void>;
+}
+export interface ContactResult {
+  status: number;
+  body: ContactResponse;
+}
+
+export type ContactResponse =
+  | { ok: true }
+  | { ok: false; error: "invalid"; fieldErrors: FieldErrors }
+  | { ok: false; error: "rate_limited" }
+  | { ok: false; error: "delivery_failed" };
+
+export async function handleContact(
+  input: unknown,
+  deps: ContactDeps,
+): Promise<ContactResult> {
+  if (typeof input !== "object" || input === null) {
+    return {
+      status: 400,
+      body: {
+        ok: false,
+        error: "invalid",
+        fieldErrors: {},
+      },
+    };
+  }
+  const raw: Record<string, unknown> = input as Record<string, unknown>;
+  const locale: string = raw.locale === "es" ? "es" : "en";
+  const parsed: ZodSafeParseResult<ContactInput> = contactSchema.safeParse(raw);
+  if (!parsed.success) {
+    return {
+      status: 400,
+      body: {
+        ok: false,
+        error: "invalid",
+        fieldErrors: fieldErrorsFrom(parsed.error),
+      },
+    };
+  }
+  await deps.sendEmail(buildEmailMessage(parsed.data, locale));
+  return {
+    status: 200,
+    body: {
+      ok: true,
+    },
+  };
+}
