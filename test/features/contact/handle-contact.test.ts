@@ -127,4 +127,27 @@ describe("handleContact", (): void => {
     await handleContact(valid, deps);
     expect(deps.rateLimit).toHaveBeenCalledWith("198.51.100.9");
   });
+
+  it("answers 502 when the email provider fails", async (): Promise<void> => {
+    const deps: ContactDeps = makeDeps({
+      sendEmail: vi.fn(() => {
+        throw new Error("provider down");
+      }),
+    });
+    const result: ContactResult = await handleContact(valid, deps);
+    expect(result).toEqual({
+      status: 502,
+      body: { ok: false, error: "delivery_failed" },
+    });
+  });
+
+  it("does not leak the provider error to the visitor", async (): Promise<void> => {
+    const deps: ContactDeps = makeDeps({
+      sendEmail: vi.fn(() => {
+        throw new Error("API key re_secret is invalid");
+      }),
+    });
+    const result: ContactResult = await handleContact(valid, deps);
+    expect(JSON.stringify(result)).not.toContain("re_secret");
+  });
 });

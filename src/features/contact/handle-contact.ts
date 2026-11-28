@@ -67,7 +67,21 @@ export async function handleContact(
       },
     };
   }
-  await deps.sendEmail(buildEmailMessage(parsed.data, locale));
+  try {
+    await deps.sendEmail(buildEmailMessage(parsed.data, locale));
+  } catch (error) {
+    console.error(
+      "[contact] could not send the email:",
+      error instanceof Error ? error.name : "unknown",
+    );
+    return {
+      status: 502,
+      body: {
+        ok: false,
+        error: "delivery_failed",
+      },
+    };
+  }
   return {
     status: 200,
     body: {
