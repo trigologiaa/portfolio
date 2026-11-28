@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   type ContactDeps,
+  ContactResult,
   handleContact,
 } from "@/features/contact/handle-contact";
 
@@ -26,8 +27,11 @@ function makeDeps(overrides: Partial<ContactDeps> = {}): ContactDeps {
 
 describe("handleContact", (): void => {
   it("sends one email to the owner and answers 200", async (): Promise<void> => {
-    const deps = makeDeps();
-    const result = await handleContact({ ...valid, locale: "es" }, deps);
+    const deps: ContactDeps = makeDeps();
+    const result: ContactResult = await handleContact(
+      { ...valid, locale: "es" },
+      deps,
+    );
     expect(result).toEqual({ status: OK_STATUS, body: { ok: true } });
     expect(deps.sendEmail).toHaveBeenCalledTimes(1);
     expect(deps.sendEmail).toHaveBeenCalledWith(
@@ -40,8 +44,8 @@ describe("handleContact", (): void => {
   });
 
   it("answers 400 with the errors of each field and sends nothing", async (): Promise<void> => {
-    const deps = makeDeps();
-    const result = await handleContact(
+    const deps: ContactDeps = makeDeps();
+    const result: ContactResult = await handleContact(
       { ...valid, email: "nope", message: "short" },
       deps,
     );
@@ -55,7 +59,7 @@ describe("handleContact", (): void => {
   });
 
   it("does not use up the rate limit with invalid messages", async (): Promise<void> => {
-    const deps = makeDeps();
+    const deps: ContactDeps = makeDeps();
     await handleContact({ ...valid, message: "short" }, deps);
     expect(deps.rateLimit).not.toHaveBeenCalled();
   });
@@ -69,12 +73,42 @@ describe("handleContact", (): void => {
   });
 
   it("falls back to English for an unknown language", async (): Promise<void> => {
-    const deps = makeDeps();
+    const deps: ContactDeps = makeDeps();
     await handleContact({ ...valid, locale: "fr" }, deps);
     expect(deps.sendEmail).toHaveBeenCalledWith(
       expect.objectContaining({
         text: expect.stringContaining("Site language: en"),
       }),
     );
+  });
+
+  it("pretends it worked and sends nothing when the hidden field is filled", async (): Promise<void> => {
+    const deps: ContactDeps = makeDeps();
+    const result: ContactResult = await handleContact(
+      { ...valid, website: "https://spam.example.com" },
+      deps,
+    );
+    expect(result).toEqual({ status: 200, body: { ok: true } });
+    expect(deps.sendEmail).not.toHaveBeenCalled();
+  });
+
+  it("does not spend the rate limit on a bot", async (): Promise<void> => {
+    const deps: ContactDeps = makeDeps();
+    await handleContact({ ...valid, website: "x" }, deps);
+    expect(deps.rateLimit).not.toHaveBeenCalled();
+  });
+
+  it("trats a blank hidden field as empty", async (): Promise<void> => {
+    const deps: ContactDeps = makeDeps();
+    await handleContact({ ...valid, website: "   " }, deps);
+    expect(deps.sendEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("catches a bot even when the other fields are invalid (no useful errors for it)", async (): Promise<void> => {
+    const result: ContactResult = await handleContact(
+      { name: "", website: "x" },
+      makeDeps(),
+    );
+    expect(result).toEqual({ status: 200, body: { ok: true } });
   });
 });

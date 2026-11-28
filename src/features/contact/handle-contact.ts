@@ -39,6 +39,14 @@ export async function handleContact(
   }
   const raw: Record<string, unknown> = input as Record<string, unknown>;
   const locale: string = raw.locale === "es" ? "es" : "en";
+  if (typeof raw.website === "string" && raw.website.trim() !== "") {
+    return {
+      status: 200,
+      body: {
+        ok: true,
+      },
+    };
+  }
   const parsed: ZodSafeParseResult<ContactInput> = contactSchema.safeParse(raw);
   if (!parsed.success) {
     return {
