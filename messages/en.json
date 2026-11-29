@@ -95,5 +95,24 @@
     "copied": "Copied",
     "copyFailed": "Press Ctrl+C (⌘C on Mac) to copy it",
     "elsewhere": "Find me elsewhere"
+  },
+  "ContactForm": {
+    "title": "Send me a message",
+    "name": "Name",
+    "email": "Email",
+    "message": "Message",
+    "honeypot": "Leave this field empty",
+    "send": "Send message",
+    "sending": "Sending…",
+    "success": "Thanks! Your message was sent. I will get back to you soon.",
+    "rateLimited": "Too many messages, please try again later or use the email above.",
+    "failed": "Your message could not be sent. Please write to me directly at {email}.",
+    "errors": {
+      "name_short": "Please enter at least 2 characters.",
+      "name_long": "Please use up to 80 characters.",
+      "email_invalid": "Please enter a valid email address.",
+      "message_short": "Please write at least 10 characters.",
+      "message_long": "Please use up to 2000 characters."
+    }
   }
 }

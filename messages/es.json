@@ -95,5 +95,24 @@
     "copied": "Copiado",
     "copyFailed": "Presioná Ctrl+C (⌘C en Mac) para copiarlo",
     "elsewhere": "También me encontrás en"
+  },
+  "ContactForm": {
+    "title": "Enviame un mensaje",
+    "name": "Nombre",
+    "email": "Email",
+    "message": "Mensaje",
+    "honeypot": "Dejá este campo vacío",
+    "send": "Enviar mensaje",
+    "sending": "Enviando…",
+    "success": "¡Gracias! Tu mensaje se envió. Te respondo pronto.",
+    "rateLimited": "Demasiados mensajes, probá de nuevo más tarde o usá el email de arriba.",
+    "failed": "No se pudo enviar tu mensaje. Escribime directamente a {email}.",
+    "errors": {
+      "name_short": "Ingresá al menos 2 caracteres.",
+      "name_long": "Usá hasta 80 caracteres.",
+      "email_invalid": "Ingresá un email válido.",
+      "message_short": "Escribí al menos 10 caracteres.",
+      "message_long": "Usá hasta 2000 caracteres."
+    }
   }
 }

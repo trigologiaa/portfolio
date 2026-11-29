@@ -17,9 +17,12 @@ test.describe("copying the email", (): void => {
   }): Promise<void> => {
     await page.goto("/en#contact");
     await page.getByRole("button", { name: "Copy email" }).click();
-    await expect(page.locator("#contact").getByRole("status")).toHaveText(
-      "Copied",
-    );
+    await expect(
+      page
+        .locator("#contact")
+        .getByRole("status")
+        .filter({ hasText: "Copied" }),
+    ).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
       profile.email,
     );
