@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import {
   afterEach,
@@ -14,6 +14,9 @@ import { ContactForm } from "@/features/contact/contact-form";
 import { renderWithProviders } from "../../render-with-providers";
 
 const OK_STATUS: number = 200;
+const BAD_REQUEST_STATUS: number = 400;
+const TOO_MANY_REQUESTS_STATUS: number = 429;
+const BAD_GATEWAY_STATUS: number = 502;
 
 const fetchMock: Mock<typeof fetch> = vi.fn<typeof fetch>();
 
@@ -28,6 +31,10 @@ afterEach((): void => {
 
 function okResponse(): Response {
   return new Response(JSON.stringify({ ok: true }), { status: OK_STATUS });
+}
+
+function reply(status: number, body: unknown = { ok: true }): void {
+  fetchMock.mockResolvedValue(new Response(JSON.stringify(body), { status }));
 }
 
 async function fillIn(user: UserEvent): Promise<void> {
@@ -137,5 +144,89 @@ describe("ContactForm: validation", (): void => {
       "aria-invalid",
       "true",
     );
+  });
+});
+
+describe("ContactForm: when sending does not work", (): void => {
+  it("explains the limit and keeps what the person wrote", async (): Promise<void> => {
+    reply(TOO_MANY_REQUESTS_STATUS, { ok: false, error: "rate_limited" });
+    const user: UserEvent = userEvent.setup();
+    renderWithProviders(<ContactForm email="me@example.com" />);
+    await fillIn(user);
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Too many messages, please try again later or use the email above.",
+    );
+    expect(screen.getByLabelText("Message")).toHaveValue(
+      "Hello, I would like to talk about a project.",
+    );
+  });
+
+  it("shows the direct email when the provider fails, and keeps the text", async (): Promise<void> => {
+    reply(BAD_GATEWAY_STATUS, { ok: false, error: "delivery_failed" });
+    const user: UserEvent = userEvent.setup();
+    renderWithProviders(<ContactForm email="me@example.com" />);
+    await fillIn(user);
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "write to me directly at me@example.com",
+    );
+    expect(screen.getByLabelText("Name")).toHaveValue("Ada Lovelace");
+  });
+
+  it("handles a network failure the same way", async (): Promise<void> => {
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+    const user: UserEvent = userEvent.setup();
+    renderWithProviders(<ContactForm email="me@example.com" />);
+    await fillIn(user);
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "me@example.com",
+    );
+    expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
+  });
+
+  it("shows the field errors that the server reports", async (): Promise<void> => {
+    reply(BAD_REQUEST_STATUS, {
+      ok: false,
+      error: "invalid",
+      fieldErrors: { email: ["email_invalid"] },
+    });
+    const user: UserEvent = userEvent.setup();
+    renderWithProviders(<ContactForm email="me@example.com" />);
+    await fillIn(user);
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    await waitFor((): void => {
+      expect(screen.getByLabelText("Email")).toHaveAccessibleDescription(
+        "Please enter a valid email address.",
+      );
+    });
+  });
+
+  it("includes the hidden field in the request, so a bot is caught by the server", async (): Promise<void> => {
+    reply(OK_STATUS);
+    const user: UserEvent = userEvent.setup();
+    renderWithProviders(<ContactForm email="me@example.com" />);
+    await fillIn(user);
+    fireEvent.change(screen.getByLabelText("Leave this field empty"), {
+      target: { value: "spam" },
+    });
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    await screen.findByText(/Thanks! Your message was sent/);
+    const call: Parameters<typeof fetch> | undefined = fetchMock.mock.calls[0];
+    expect(JSON.parse(String(call?.[1]?.body)).website).toBe("spam");
+  });
+
+  it("can send again after a failure", async (): Promise<void> => {
+    reply(BAD_GATEWAY_STATUS, { ok: false, error: "delivery_failed" });
+    const user: UserEvent = userEvent.setup();
+    renderWithProviders(<ContactForm email="me@example.com" />);
+    await fillIn(user);
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    await screen.findByRole("alert");
+    reply(OK_STATUS);
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    expect(await screen.findByText(/Thanks!/)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

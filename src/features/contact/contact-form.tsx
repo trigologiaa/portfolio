@@ -23,7 +23,7 @@ import {
   fieldErrorsFrom,
 } from "./schema";
 
-type Status = "idle" | "sending" | "success";
+type Status = "idle" | "sending" | "success" | "rate_limited" | "failed";
 type ContactValues = ContactInput & { website: string };
 type FieldElement = HTMLInputElement | HTMLTextAreaElement;
 type FieldChangeHandler = (event: ChangeEvent<FieldElement>) => void;
@@ -38,7 +38,13 @@ interface ErrorMessageProps {
   code: ErrorCode | undefined;
 }
 
+interface InvalidResponseBody {
+  fieldErrors?: FieldErrors;
+}
+
 const MESSAGE_ROWS: number = 6;
+const BAD_REQUEST_STATUS: number = 400;
+const TOO_MANY_REQUESTS_STATUS: number = 429;
 
 const emptyValues: ContactValues = {
   name: "",
@@ -65,7 +71,6 @@ function ErrorMessage({ field, code }: ErrorMessageProps): JSX.Element | null {
 }
 
 export function ContactForm({ email }: ContactFormProps): JSX.Element {
-  void email;
   const t: ReturnType<typeof useTranslations<"ContactForm">> =
     useTranslations("ContactForm");
   const locale: string = useLocale();
@@ -112,14 +117,28 @@ export function ContactForm({ email }: ContactFormProps): JSX.Element {
     }
     setErrors({});
     setStatus("sending");
-    const response: Response = await fetch("/api/contact", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...values, locale }),
-    });
-    if (response.ok) {
-      setValues(emptyValues);
-      setStatus("success");
+    try {
+      const response: Response = await fetch("/api/contact", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ ...values, locale }),
+      });
+      if (response.ok) {
+        setValues(emptyValues);
+        setStatus("success");
+      } else if (response.status === TOO_MANY_REQUESTS_STATUS) {
+        setStatus("rate_limited");
+      } else if (response.status === BAD_REQUEST_STATUS) {
+        const data: InvalidResponseBody = await response.json();
+        setErrors(data.fieldErrors ?? {});
+        setStatus("idle");
+      } else {
+        setStatus("failed");
+      }
+    } catch {
+      setStatus("failed");
     }
   }
   return (
@@ -189,6 +208,13 @@ export function ContactForm({ email }: ContactFormProps): JSX.Element {
       <output className="block text-sm">
         {status === "success" && t("success")}
       </output>
+      {(status === "rate_limited" || status === "failed") && (
+        <p role="alert" className="text-sm text-destructive">
+          {status === "rate_limited"
+            ? t("rateLimited")
+            : t("failed", { email })}
+        </p>
+      )}
     </form>
   );
 }
