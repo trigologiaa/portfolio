@@ -17,6 +17,7 @@ export default defineConfig({
   webServer: {
     command: "pnpm build && pnpm start",
     env: {
+      CONTACT_DRY_RUN: "1",
       GH_DATA_SOURCE: "fixture",
     },
     url: `http://localhost:${port}`,

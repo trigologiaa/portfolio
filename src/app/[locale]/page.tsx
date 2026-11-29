@@ -4,6 +4,7 @@ import { ContactSection } from "@/components/sections/contact-section";
 import { Hero } from "@/components/sections/hero";
 import { StackSection } from "@/components/sections/stack-section";
 import { TimelineSection } from "@/components/sections/timeline-section";
+import { ContactForm } from "@/features/contact/contact-form";
 import { ProjectsSection } from "@/features/projects/components/projects-section";
 import type { Project } from "@/features/projects/curation/curate";
 import { getProjects } from "@/features/projects/get-projects";
@@ -41,10 +42,9 @@ export default async function Home({
       />
       <StackSection stack={stackSource} />
       <TimelineSection entries={timeline.entries} />
-      <ContactSection
-        email={profile.email}
-        links={socialLinks(profile.links)}
-      />
+      <ContactSection email={profile.email} links={socialLinks(profile.links)}>
+        <ContactForm email={profile.email} />
+      </ContactSection>
     </main>
   );
 }

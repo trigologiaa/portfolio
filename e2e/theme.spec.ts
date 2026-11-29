@@ -1,7 +1,8 @@
 import test, { type ConsoleMessage, expect } from "@playwright/test";
 
+// The label names a flavor only after hydration: clicking earlier does nothing.
 const selector: { name: RegExp } = {
-  name: /^Theme: /,
+  name: /^Theme: (Latte|Frappé|Macchiato|Mocha)/,
 };
 
 const FLAVOR_LABELS: readonly string[] = [
