@@ -81,3 +81,61 @@ describe("ContactForm: sending", (): void => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("ContactForm: validation", (): void => {
+  it("shows the errors next to each field and does not call the server", async (): Promise<void> => {
+    const user: UserEvent = userEvent.setup();
+    renderWithProviders(<ContactForm email="me@example.com" />);
+    await user.type(screen.getByLabelText("Email"), "nope");
+    await user.type(screen.getByLabelText("Message"), "short");
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    const email: HTMLElement = screen.getByLabelText("Email");
+    expect(email).toHaveAttribute("aria-invalid", "true");
+    expect(email).toHaveAccessibleDescription(
+      "Please enter a valid email address.",
+    );
+    expect(screen.getByLabelText("Message")).toHaveAccessibleDescription(
+      "Please write at least 10 characters.",
+    );
+    expect(screen.getByLabelText("Name")).toHaveAccessibleDescription(
+      "Please enter at least 2 characters.",
+    );
+  });
+
+  it("does not mark valid fields as invalid", async (): Promise<void> => {
+    const user: UserEvent = userEvent.setup();
+    renderWithProviders(<ContactForm email="me@example.com" />);
+    await user.type(screen.getByLabelText("Name"), "Ada Lovelace");
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    expect(screen.getByLabelText("Name")).not.toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+  });
+
+  it("translates the errors", async (): Promise<void> => {
+    const user: UserEvent = userEvent.setup();
+    renderWithProviders(<ContactForm email="me@example.com" />, {
+      locale: "es",
+    });
+    await user.click(screen.getByRole("button", { name: "Enviar mensaje" }));
+    expect(screen.getByLabelText("Email")).toHaveAccessibleDescription(
+      "Ingresá un email válido.",
+    );
+  });
+
+  it("clears the errors after a successful correction", async (): Promise<void> => {
+    fetchMock.mockResolvedValue(okResponse());
+    const user: UserEvent = userEvent.setup();
+    renderWithProviders(<ContactForm email="me@example.com" />);
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    await fillIn(user);
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    await screen.findByText(/Thanks! Your message was sent/);
+    expect(screen.getByLabelText("Name")).not.toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+  });
+});

@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import {
+  type AriaAttributes,
   type ChangeEvent,
   type Dispatch,
   type JSX,
@@ -13,15 +14,28 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import type { ContactInput } from "./schema";
+import {
+  type ContactField,
+  type ContactInput,
+  contactSchema,
+  type ErrorCode,
+  type FieldErrors,
+  fieldErrorsFrom,
+} from "./schema";
 
 type Status = "idle" | "sending" | "success";
 type ContactValues = ContactInput & { website: string };
 type FieldElement = HTMLInputElement | HTMLTextAreaElement;
 type FieldChangeHandler = (event: ChangeEvent<FieldElement>) => void;
+type FieldAriaProps = Pick<AriaAttributes, "aria-invalid" | "aria-describedby">;
 
 interface ContactFormProps {
   email: string;
+}
+
+interface ErrorMessageProps {
+  field: ContactField;
+  code: ErrorCode | undefined;
 }
 
 const MESSAGE_ROWS: number = 6;
@@ -33,6 +47,23 @@ const emptyValues: ContactValues = {
   website: "",
 };
 
+function errorId(field: ContactField): string {
+  return `contact-${field}-error`;
+}
+
+function ErrorMessage({ field, code }: ErrorMessageProps): JSX.Element | null {
+  const errorText: ReturnType<typeof useTranslations<"ContactForm.errors">> =
+    useTranslations("ContactForm.errors");
+  if (!code) {
+    return null;
+  }
+  return (
+    <p id={errorId(field)} className="text-sm text-destructive">
+      {errorText(code)}
+    </p>
+  );
+}
+
 export function ContactForm({ email }: ContactFormProps): JSX.Element {
   void email;
   const t: ReturnType<typeof useTranslations<"ContactForm">> =
@@ -42,6 +73,10 @@ export function ContactForm({ email }: ContactFormProps): JSX.Element {
     ContactValues,
     Dispatch<SetStateAction<ContactValues>>,
   ] = useState<ContactValues>(emptyValues);
+  const [errors, setErrors]: [
+    FieldErrors,
+    Dispatch<SetStateAction<FieldErrors>>,
+  ] = useState<FieldErrors>({});
   const [status, setStatus]: [Status, Dispatch<SetStateAction<Status>>] =
     useState<Status>("idle");
   function handleChange(field: keyof ContactValues): FieldChangeHandler {
@@ -55,6 +90,13 @@ export function ContactForm({ email }: ContactFormProps): JSX.Element {
       );
     };
   }
+  function fieldProps(field: ContactField): FieldAriaProps {
+    const hasError: boolean = Boolean(errors[field]?.length);
+    return {
+      "aria-invalid": hasError ? true : undefined,
+      "aria-describedby": hasError ? errorId(field) : undefined,
+    };
+  }
   async function handleSubmit(
     event: SubmitEvent<HTMLFormElement>,
   ): Promise<void> {
@@ -62,6 +104,13 @@ export function ContactForm({ email }: ContactFormProps): JSX.Element {
     if (status === "sending") {
       return;
     }
+    const parsed: ReturnType<typeof contactSchema.safeParse> =
+      contactSchema.safeParse(values);
+    if (!parsed.success) {
+      setErrors(fieldErrorsFrom(parsed.error));
+      return;
+    }
+    setErrors({});
     setStatus("sending");
     const response: Response = await fetch("/api/contact", {
       method: "POST",
@@ -91,7 +140,9 @@ export function ContactForm({ email }: ContactFormProps): JSX.Element {
           autoComplete="name"
           value={values.name}
           onChange={handleChange("name")}
+          {...fieldProps("name")}
         />
+        <ErrorMessage field="name" code={errors.name?.[0]} />
       </div>
       <div className="space-y-2">
         <Label htmlFor="contact-email">{t("email")}</Label>
@@ -102,7 +153,9 @@ export function ContactForm({ email }: ContactFormProps): JSX.Element {
           autoComplete="email"
           value={values.email}
           onChange={handleChange("email")}
+          {...fieldProps("email")}
         />
+        <ErrorMessage field="email" code={errors.email?.[0]} />
       </div>
       <div className="space-y-2">
         <Label htmlFor="contact-message">{t("message")}</Label>
@@ -112,7 +165,9 @@ export function ContactForm({ email }: ContactFormProps): JSX.Element {
           rows={MESSAGE_ROWS}
           value={values.message}
           onChange={handleChange("message")}
+          {...fieldProps("message")}
         />
+        <ErrorMessage field="message" code={errors.message?.[0]} />
       </div>
       <div
         aria-hidden="true"
