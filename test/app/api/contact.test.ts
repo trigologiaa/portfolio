@@ -14,10 +14,12 @@ const OK_STATUS: number = 200;
 const BAD_REQUEST_STATUS: number = 400;
 const TOO_MANY_REQUESTS_STATUS: number = 429;
 
-const { sendEmail, rateLimit }: ServiceMocks = vi.hoisted((): ServiceMocks => ({
-  sendEmail: vi.fn<EmailSender>(async (): Promise<void> => {}),
-  rateLimit: vi.fn<RateLimiter>(async (): Promise<boolean> => true),
-}));
+const { sendEmail, rateLimit }: ServiceMocks = vi.hoisted(
+  (): ServiceMocks => ({
+    sendEmail: vi.fn<EmailSender>(async (): Promise<void> => {}),
+    rateLimit: vi.fn<RateLimiter>(async (): Promise<boolean> => true),
+  }),
+);
 
 vi.mock("@/features/contact/services", (): object => ({
   getEmailSender: (): Mock<EmailSender> => sendEmail,
