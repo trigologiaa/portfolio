@@ -22,6 +22,8 @@
     "snapshot:projects": "tsx scripts/snapshot-projects.ts"
   },
   "dependencies": {
+    "@upstash/ratelimit": "^2.2.3",
+    "@upstash/redis": "^1.41.1",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.0",
     "gray-matter": "^4.0.3",

@@ -29,7 +29,8 @@ type Env = Record<string, string | undefined>;
 export type EmailSender = (message: EmailMessage) => Promise<void>;
 
 export type EmailConfigResult =
-  { ok: true; config: EmailConfig } | { ok: false; missing: string[] };
+  | { ok: true; config: EmailConfig }
+  | { ok: false; missing: string[] };
 
 export function readEmailConfig(env: Env): EmailConfigResult {
   const apiKey: string | undefined = env.RESEND_API_KEY?.trim();
