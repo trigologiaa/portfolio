@@ -39,8 +39,11 @@
   },
   "Hero": {
     "viewProjects": "Ver proyectos",
-    "contact": "Contactarme",
-    "downloadCv": "Descargar CV"
+    "contact": "Contactarme"
+  },
+  "Cv": {
+    "download": "Descargar CV",
+    "meta": "PDF · {size}"
   },
   "About": {
     "title": "Sobre mí",

@@ -1,18 +1,22 @@
 import { useTranslations } from "next-intl";
 import type { JSX, ReactNode } from "react";
+import type { CvInformation } from "@/lib/cv";
 import type { SocialLink } from "@/lib/social-links";
+import { CvLink } from "../cv-link";
 import { CopyEmailButton } from "./copy-email-button";
 
 interface ContactSectionProps {
   email: string;
   links: SocialLink[];
   children?: ReactNode;
+  cv?: CvInformation | null;
 }
 
 export function ContactSection({
   email,
   links,
   children,
+  cv,
 }: ContactSectionProps): JSX.Element {
   const t: ReturnType<typeof useTranslations<"Contact">> =
     useTranslations("Contact");
@@ -49,6 +53,11 @@ export function ContactSection({
           </li>
         ))}
       </ul>
+      {cv && (
+        <div className="mt-6">
+          <CvLink cv={cv} />
+        </div>
+      )}
       {children && <div className="mt-10">{children}</div>}
     </section>
   );

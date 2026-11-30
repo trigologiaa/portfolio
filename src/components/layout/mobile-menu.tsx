@@ -12,9 +12,15 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import type { CvInformation } from "@/lib/cv";
+import { CvLink } from "../cv-link";
 import { NavLinks } from "./nav-links";
 
-export function MobileMenu(): ReactElement {
+export function MobileMenu({
+  cv,
+}: {
+  cv?: CvInformation | null | undefined;
+}): ReactElement {
   const t: ReturnType<typeof useTranslations<"Nav">> = useTranslations("Nav");
   const [open, setOpen] = useState(false);
   return (
@@ -36,6 +42,11 @@ export function MobileMenu(): ReactElement {
           <SheetDescription className="sr-only">{t("main")}</SheetDescription>
         </SheetHeader>
         <NavLinks className="px-4" onNavigate={(): void => setOpen(false)} />
+        {cv && (
+          <div className="px-4 pt-4">
+            <CvLink cv={cv} className="w-full" />
+          </div>
+        )}
       </SheetContent>
     </Sheet>
   );

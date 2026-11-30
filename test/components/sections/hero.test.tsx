@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { Hero } from "@/components/sections/hero";
+import type { CvInformation } from "@/lib/cv";
 import { renderWithProviders } from "../../render-with-providers";
 
 vi.mock(
@@ -12,6 +13,12 @@ const profile = {
   name: "Ada Lovelace",
   headline: "Full-stack developer",
   pitch: "I build things for the web.",
+};
+
+const cv: CvInformation = {
+  href: "/cv/cv-en.pdf",
+  fileName: "CV-Ada-Lovelace-EN.pdf",
+  sizeLabel: "120 KB",
 };
 
 describe("Hero", (): void => {
@@ -51,18 +58,15 @@ describe("Hero", (): void => {
   it("does not show a CV button when no CV is available", (): void => {
     renderWithProviders(<Hero profile={profile} />);
     expect(
-      screen.queryByRole("link", { name: "Download CV" }),
+      screen.queryByRole("link", { name: /Download CV/ }),
     ).not.toBeInTheDocument();
   });
 
-  it("shows the CV button when a CV is available", (): void => {
-    renderWithProviders(
-      <Hero profile={profile} cv={{ href: "/cv/cv-en.pdf" }} />,
-    );
-    expect(screen.getByRole("link", { name: "Download CV" })).toHaveAttribute(
-      "href",
-      "/cv/cv-en.pdf",
-    );
+  it("shows the CV button, with the file name for the download, when a CV is available", (): void => {
+    renderWithProviders(<Hero profile={profile} cv={cv} />);
+    const link: HTMLElement = screen.getByRole("link", { name: /Download CV/ });
+    expect(link).toHaveAttribute("href", "/cv/cv-en.pdf");
+    expect(link).toHaveAttribute("download", "CV-Ada-Lovelace-EN.pdf");
   });
 
   it("shows the photo with its alternative text when there is one", (): void => {
@@ -86,7 +90,7 @@ describe("Hero", (): void => {
 
   it("translates the calls to action", (): void => {
     renderWithProviders(
-      <Hero profile={profile} cv={{ href: "/cv/cv-es.pdf" }} />,
+      <Hero profile={profile} cv={{ ...cv, href: "/cv/cv-es.pdf" }} />,
       {
         locale: "es",
       },
@@ -98,7 +102,7 @@ describe("Hero", (): void => {
       screen.getByRole("link", { name: "Contactarme" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Descargar CV" }),
+      screen.getByRole("link", { name: /Descargar CV/ }),
     ).toBeInTheDocument();
   });
 });

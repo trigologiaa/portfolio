@@ -12,6 +12,8 @@ import { SkipLink } from "@/components/layout/skip-link";
 import { ThemeProvider } from "@/components/theme-provider";
 import { routing } from "@/i18n/routing";
 import { getProfile, type Profile } from "@/lib/content";
+import type { CvInformation } from "@/lib/cv";
+import { getCv } from "@/lib/cv-server";
 import { formatPageTitle, siteConfig } from "@/lib/site";
 import { socialLinks } from "@/lib/social-links";
 
@@ -48,6 +50,7 @@ export default async function LocaleLayout({
   const { locale } = await params;
   const year: number = await getCurrentYear();
   const profile: Profile = getProfile(locale);
+  const cv: CvInformation | null = getCv(locale);
   if (!hasLocale(routing.locales, locale)) {
     notFound();
   }
@@ -59,7 +62,7 @@ export default async function LocaleLayout({
         <NextIntlClientProvider>
           <ThemeProvider>
             <SkipLink />
-            <Header />
+            <Header cv={cv} />
             {children}
             <Footer year={year} links={socialLinks(profile.links)} />
           </ThemeProvider>

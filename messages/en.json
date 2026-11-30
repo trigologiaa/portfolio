@@ -39,8 +39,11 @@
   },
   "Hero": {
     "viewProjects": "View projects",
-    "contact": "Get in touch",
-    "downloadCv": "Download CV"
+    "contact": "Get in touch"
+  },
+  "Cv": {
+    "download": "Download CV",
+    "meta": "PDF · {size}"
   },
   "About": {
     "title": "About me",

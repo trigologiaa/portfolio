@@ -17,6 +17,8 @@ import {
   type Stack,
   type Timeline,
 } from "@/lib/content";
+import type { CvInformation } from "@/lib/cv";
+import { getCv } from "@/lib/cv-server";
 import { socialLinks } from "@/lib/social-links";
 
 export default async function Home({
@@ -26,13 +28,14 @@ export default async function Home({
 }): Promise<React.JSX.Element> {
   const { locale } = await params;
   const profile: Profile = getProfile(locale);
+  const cv: CvInformation | null = getCv(locale);
   const aboutSource: string = getAbout(locale);
   const stackSource: Stack = getStack(locale);
   const timeline: Timeline = getTimeline(locale);
   const { projects } = await getProjects(locale);
   return (
     <main id="content" className="mx-auto max-w-5xl px-4">
-      <Hero profile={profile} />
+      <Hero profile={profile} cv={cv} />
       <AboutSection highlights={profile.highlights}>
         <Mdx source={aboutSource} />
       </AboutSection>
@@ -42,7 +45,11 @@ export default async function Home({
       />
       <StackSection stack={stackSource} />
       <TimelineSection entries={timeline.entries} />
-      <ContactSection email={profile.email} links={socialLinks(profile.links)}>
+      <ContactSection
+        email={profile.email}
+        links={socialLinks(profile.links)}
+        cv={cv}
+      >
         <ContactForm email={profile.email} />
       </ContactSection>
     </main>

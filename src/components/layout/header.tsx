@@ -5,9 +5,11 @@ import { MobileMenu } from "@/components/layout/mobile-menu";
 import { NavLinks } from "@/components/layout/nav-links";
 import { ThemeSelector } from "@/components/layout/theme-selector";
 import { Link } from "@/i18n/navigation";
+import type { CvInformation } from "@/lib/cv";
 import { siteConfig } from "@/lib/site";
+import { CvLink } from "../cv-link";
 
-export function Header(): ReactElement {
+export function Header({ cv }: { cv?: CvInformation | null }): ReactElement {
   const t: ReturnType<typeof useTranslations<"Theme">> =
     useTranslations("Theme");
   return (
@@ -23,6 +25,14 @@ export function Header(): ReactElement {
           <NavLinks />
         </div>
         <div className="flex items-center gap-2">
+          {cv && (
+            <CvLink
+              cv={cv}
+              size="sm"
+              variant="ghost"
+              className="hidden lg:inline-flex"
+            />
+          )}
           <LanguageSwitcher />
           <ThemeSelector
             labels={{
@@ -35,7 +45,7 @@ export function Header(): ReactElement {
               },
             }}
           />
-          <MobileMenu />
+          <MobileMenu cv={cv} />
         </div>
       </div>
     </header>
