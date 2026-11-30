@@ -82,3 +82,12 @@ export function getCvInfo(
     return null;
   }
 }
+
+export function findMissingCvFiles(
+  cv: string,
+  locales: readonly string[],
+): string[] {
+  return locales
+    .filter((locale: string) => getCvInfo(cv, locale, "x") === null)
+    .map((locale: string) => `public/cv/cv-${locale}.pdf`);
+}

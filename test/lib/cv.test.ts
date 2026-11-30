@@ -3,7 +3,12 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { cvFileName, formatFileSize, getCvInfo } from "@/lib/cv";
+import {
+  cvFileName,
+  formatFileSize,
+  getCvInfo,
+  findMissingCvFiles,
+} from "@/lib/cv";
 
 const BYTES_PER_KILOBYTE: number = 1024;
 const BYTES_PER_MEGABYTE: number = BYTES_PER_KILOBYTE * BYTES_PER_KILOBYTE;
@@ -105,5 +110,29 @@ describe("getCvInfo", (): void => {
   it("does not look for anything outside the folder for an odd language", (): void => {
     const directory: string = folderWith({ "cv-en.pdf": 1000 });
     expect(getCvInfo(directory, "../en", "Ada Lovelace")).toBeNull();
+  });
+});
+
+describe("findMissingCvFiles", (): void => {
+  it("lists the CV files that do not exist, by language", (): void => {
+    const directory: string = mkdtempSync(path.join(tmpdir(), "portfolio-cv-"));
+    writeFileSync(path.join(directory, "cv-en.pdf"), Buffer.alloc(10));
+    expect(findMissingCvFiles(directory, ["en", "es"])).toEqual([
+      "public/cv/cv-es.pdf",
+    ]);
+  });
+
+  it("returns an empty list when both exist", (): void => {
+    const directory: string = mkdtempSync(path.join(tmpdir(), "portfolio-cv-"));
+    writeFileSync(path.join(directory, "cv-en.pdf"), Buffer.alloc(10));
+    writeFileSync(path.join(directory, "cv-es.pdf"), Buffer.alloc(10));
+    expect(findMissingCvFiles(directory, ["en", "es"])).toEqual([]);
+  });
+
+  it("lists everything when the folder does not exist", (): void => {
+    expect(findMissingCvFiles("/nonexistent/folder", ["en", "es"])).toEqual([
+      "public/cv/cv-en.pdf",
+      "public/cv/cv-es.pdf",
+    ]);
   });
 });
