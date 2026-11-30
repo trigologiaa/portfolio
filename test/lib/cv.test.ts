@@ -5,9 +5,9 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   cvFileName,
+  findMissingCvFiles,
   formatFileSize,
   getCvInfo,
-  findMissingCvFiles,
 } from "@/lib/cv";
 
 const BYTES_PER_KILOBYTE: number = 1024;
