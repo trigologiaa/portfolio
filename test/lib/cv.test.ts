@@ -1,10 +1,15 @@
+// @vitest-environment node
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { cvFileName, formatFileSize } from "@/lib/cv";
+import { cvFileName, formatFileSize, getCvInfo } from "@/lib/cv";
 
 const BYTES_PER_KILOBYTE: number = 1024;
 const BYTES_PER_MEGABYTE: number = BYTES_PER_KILOBYTE * BYTES_PER_KILOBYTE;
 const SMALL_FILE_BYTES: number = 512;
 const CV_KILOBYTES: number = 120;
+const SPANISH_CV_KILOBYTES: number = 90;
 const ONE_AND_A_HALF_KILOBYTES: number =
   BYTES_PER_KILOBYTE + BYTES_PER_KILOBYTE / 2;
 const ONE_AND_A_HALF_MEGABYTES: number =
@@ -58,5 +63,47 @@ describe("cvFileName", (): void => {
   it("falls back to a generic name when nothing usable is left", (): void => {
     expect(cvFileName("???", "en")).toBe("CV-EN.pdf");
     expect(cvFileName("", "")).toBe("CV.pdf");
+  });
+});
+
+describe("getCvInfo", (): void => {
+  function folderWith(files: Record<string, number>): string {
+    const directory: string = mkdtempSync(path.join(tmpdir(), "portfolio-cv"));
+    for (const [name, size] of Object.entries(files)) {
+      writeFileSync(path.join(directory, name), Buffer.alloc(size));
+    }
+    return directory;
+  }
+
+  it("describes the CV of the requested language", (): void => {
+    const directory: string = folderWith({
+      "cv-en.pdf": CV_KILOBYTES * BYTES_PER_KILOBYTE,
+      "cv-es.pdf": SPANISH_CV_KILOBYTES * BYTES_PER_KILOBYTE,
+    });
+    expect(getCvInfo(directory, "en", "Ada Lovelace")).toEqual({
+      href: "/cv/cv-en.pdf",
+      fileName: "CV-Ada-Lovelace-EN.pdf",
+      sizeLabel: "120 KB",
+    });
+    expect(getCvInfo(directory, "es", "Ada Lovelace")?.sizeLabel).toBe("90 KB");
+  });
+
+  it("returns null when that language has no CV, even if the other one exists", (): void => {
+    const directory: string = folderWith({ "cv-es.pdf": 1000 });
+    expect(getCvInfo(directory, "en", "Ada Lovelace")).toBeNull();
+  });
+
+  it("returns null when the folder does not exist", (): void => {
+    expect(getCvInfo("/nonexistent/folder", "en", "Ada Lovelace")).toBeNull();
+  });
+
+  it("returns null for an empty file", (): void => {
+    const directory: string = folderWith({ "cv-en.pdf": 0 });
+    expect(getCvInfo(directory, "en", "Ada Lovelace")).toBeNull();
+  });
+
+  it("does not look for anything outside the folder for an odd language", (): void => {
+    const directory: string = folderWith({ "cv-en.pdf": 1000 });
+    expect(getCvInfo(directory, "../en", "Ada Lovelace")).toBeNull();
   });
 });

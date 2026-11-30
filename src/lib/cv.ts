@@ -1,3 +1,6 @@
+import { type Stats, statSync } from "node:fs";
+import path from "node:path";
+
 const BYTES_PER_KILOBYTE: number = 1024;
 const BYTES_PER_MEGABYTE: number = BYTES_PER_KILOBYTE * BYTES_PER_KILOBYTE;
 const BYTES_UNIT: string = "B";
@@ -10,6 +13,13 @@ const DIACRITIC_MARKS: RegExp = /[\u0300-\u036f]/g;
 const UNSAFE_FILE_NAME_CHARACTERS: RegExp = /[^A-Za-z0-9\s-]/g;
 const WHITESPACE_RUN: RegExp = /\s+/g;
 const UNSAFE_LANGUAGE_CHARACTERS: RegExp = /[^A-Z0-9]/g;
+const SAFE_LOCALE: RegExp = /^[a-z]{2}$/;
+
+export interface CvInformation {
+  href: string;
+  fileName: string;
+  sizeLabel: string;
+}
 
 function slugifyName(name: string): string {
   return name
@@ -48,4 +58,27 @@ export function cvFileName(name: string, locale: string): string {
     .filter((part: string): boolean => part.length > 0)
     .join("-");
   return `${baseName}.${PDF_EXTENSION}`;
+}
+
+export function getCvInfo(
+  cv: string,
+  locale: string,
+  ownerName: string,
+): CvInformation | null {
+  if (!SAFE_LOCALE.test(locale)) {
+    return null;
+  }
+  try {
+    const stats: Stats = statSync(path.join(cv, `cv-${locale}.pdf`));
+    if (!stats.isFile() || stats.size === 0) {
+      return null;
+    }
+    return {
+      href: `/cv/cv-${locale}.pdf`,
+      fileName: cvFileName(ownerName, locale),
+      sizeLabel: formatFileSize(stats.size),
+    };
+  } catch {
+    return null;
+  }
 }
