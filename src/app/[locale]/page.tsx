@@ -1,3 +1,5 @@
+import { notFound } from "next/navigation";
+import { hasLocale } from "next-intl";
 import { Mdx } from "@/components/mdx/mdx";
 import { AboutSection } from "@/components/sections/about-section";
 import { ContactSection } from "@/components/sections/contact-section";
@@ -8,6 +10,7 @@ import { ContactForm } from "@/features/contact/contact-form";
 import { ProjectsSection } from "@/features/projects/components/projects-section";
 import type { Project } from "@/features/projects/curation/curate";
 import { getProjects } from "@/features/projects/get-projects";
+import { routing } from "@/i18n/routing";
 import {
   getAbout,
   getProfile,
@@ -27,6 +30,9 @@ export default async function Home({
   params: Promise<{ locale: string }>;
 }): Promise<React.JSX.Element> {
   const { locale } = await params;
+  if (!hasLocale(routing.locales, locale)) {
+    notFound();
+  }
   const profile: Profile = getProfile(locale);
   const cv: CvInformation | null = getCv(locale);
   const aboutSource: string = getAbout(locale);

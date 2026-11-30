@@ -1,3 +1,5 @@
+import { notFound } from "next/navigation";
+import { hasLocale } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import type { JSX } from "react/jsx-runtime";
@@ -6,6 +8,7 @@ import { ProjectsEmpty } from "@/features/projects/components/projects-empty";
 import { ProjectsExplorer } from "@/features/projects/components/projects-explorer";
 import { getProjects } from "@/features/projects/get-projects";
 import { Link } from "@/i18n/navigation";
+import { routing } from "@/i18n/routing";
 import { getProfile, type Profile } from "@/lib/content";
 
 export default async function ProjectsPage({
@@ -14,6 +17,9 @@ export default async function ProjectsPage({
   params: Promise<{ locale: string }>;
 }): Promise<JSX.Element> {
   const { locale } = await params;
+  if (!hasLocale(routing.locales, locale)) {
+    notFound();
+  }
   const t = await getTranslations({ locale, namespace: "Projects" });
   const { projects } = await getProjects(locale);
   const profile: Profile = getProfile(locale);

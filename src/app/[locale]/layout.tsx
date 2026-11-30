@@ -48,12 +48,12 @@ export default async function LocaleLayout({
   params,
 }: LayoutProps<"/[locale]">): Promise<React.JSX.Element> {
   const { locale } = await params;
-  const year: number = await getCurrentYear();
-  const profile: Profile = getProfile(locale);
-  const cv: CvInformation | null = getCv(locale);
   if (!hasLocale(routing.locales, locale)) {
     notFound();
   }
+  const year: number = await getCurrentYear();
+  const profile: Profile = getProfile(locale);
+  const cv: CvInformation | null = getCv(locale);
   return (
     <html lang={locale} suppressHydrationWarning>
       <body
