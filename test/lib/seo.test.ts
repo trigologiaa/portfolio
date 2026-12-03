@@ -1,5 +1,7 @@
+import type { Metadata } from "next";
 import { describe, expect, it } from "vitest";
 import {
+  type Alternates,
   absoluteUrl,
   buildAlternates,
   buildPageMetadata,
@@ -8,6 +10,10 @@ import {
   localizedPath,
   MAX_DESCRIPTION_LENGTH,
   MAX_TITLE_LENGTH,
+  type PageMetadataInput,
+  type PersonJsonLd,
+  personJsonLd,
+  serializeJsonLd,
   truncate,
 } from "@/lib/seo";
 
@@ -46,14 +52,18 @@ describe("buildAlternates", (): void => {
   });
 
   it("works for the home page", (): void => {
-    const { canonical, languages } = buildAlternates("en", "/", site);
+    const { canonical, languages }: Alternates = buildAlternates(
+      "en",
+      "/",
+      site,
+    );
     expect(canonical).toBe("https://ada.example.dev/en");
     expect(languages.es).toBe("https://ada.example.dev/es");
   });
 });
 
 describe("buildPageMetadata", (): void => {
-  const base = {
+  const base: PageMetadataInput = {
     locale: "es",
     path: "/projects",
     title: "Todos los proyectos",
@@ -63,7 +73,7 @@ describe("buildPageMetadata", (): void => {
   };
 
   it("includes the title, the description and the alternates", (): void => {
-    const metadata = buildPageMetadata(base);
+    const metadata: Metadata = buildPageMetadata(base);
     expect(metadata.title).toBe("Todos los proyectos");
     expect(metadata.description).toBe("Una selección de mis proyectos.");
     expect(metadata.alternates?.canonical).toBe(
@@ -75,7 +85,7 @@ describe("buildPageMetadata", (): void => {
   });
 
   it("fills Open Graph and Twitter with the same information", (): void => {
-    const metadata = buildPageMetadata(base);
+    const metadata: Metadata = buildPageMetadata(base);
     expect(metadata.openGraph).toMatchObject({
       type: "website",
       title: "Todos los proyectos",
@@ -97,7 +107,7 @@ describe("buildPageMetadata", (): void => {
   });
 
   it("keeps the title and the description within the recommended length", (): void => {
-    const metadata = buildPageMetadata({
+    const metadata: Metadata = buildPageMetadata({
       ...base,
       title: "t".repeat(OVERSIZED_REPEAT),
       description: "d ".repeat(OVERSIZED_REPEAT),
@@ -156,6 +166,51 @@ describe("localizedPath", (): void => {
   it("maps the home page to the language root, without a trailing slash", (): void => {
     expect(localizedPath("en", "/")).toBe("/en");
     expect(localizedPath("es", "")).toBe("/es");
+  });
+});
+
+describe("personJsonLd", (): void => {
+  it("describes the owner as a schema.org Person", (): void => {
+    const data: PersonJsonLd = personJsonLd(
+      {
+        name: "Ada Lovelace",
+        headline: "Full-stack developer",
+        links: {
+          github: "https://github.com/ada",
+          linkedin: "https://www.linkedin.com/in/ada",
+        },
+      },
+      "https://ada.example.dev",
+      "en",
+    );
+    expect(data).toEqual({
+      "@context": "https://schema.org",
+      "@type": "Person",
+      name: "Ada Lovelace",
+      jobTitle: "Full-stack developer",
+      url: "https://ada.example.dev/en",
+      sameAs: ["https://github.com/ada", "https://www.linkedin.com/in/ada"],
+    });
+  });
+});
+
+describe("serializeJsonLd", (): void => {
+  it("produces valid JSON", (): void => {
+    expect(
+      JSON.parse(serializeJsonLd({ "@type": "Person", name: "Ada" })),
+    ).toEqual({
+      "@type": "Person",
+      name: "Ada",
+    });
+  });
+
+  it("escapes < son that no text can close the script tag", (): void => {
+    const html: string = serializeJsonLd({
+      name: "</script><script>alert(1)</script>",
+    });
+    expect(html).not.toContain("</script>");
+    expect(html).toContain("\\u003c");
+    expect(JSON.parse(html).name).toBe("</script><script>alert(1)</script>");
   });
 });
 

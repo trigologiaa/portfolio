@@ -12,13 +12,31 @@ const OG_LOCALES: Record<Locale, string> = {
 export const MAX_TITLE_LENGTH: number = 60;
 export const MAX_DESCRIPTION_LENGTH: number = 160;
 
-interface PageMetadataInput {
+export interface PageMetadataInput {
   locale: string;
   path: string;
   title: string;
   description: string;
   siteUrl: string;
   siteName: string;
+}
+
+export interface PersonSource {
+  name: string;
+  headline: string;
+  links: {
+    github: string;
+    linkedin: string;
+  };
+}
+
+export interface PersonJsonLd {
+  "@context": "https://schema.org";
+  "@type": "Person";
+  name: string;
+  jobTitle: string;
+  url: string;
+  sameAs: string[];
 }
 
 export interface Alternates {
@@ -72,8 +90,8 @@ export function buildPageMetadata(input: PageMetadataInput): Metadata {
       siteName,
       locale: OG_LOCALES[ogLocale],
       alternateLocale: routing.locales
-        .filter((code) => code !== locale)
-        .map((code) => OG_LOCALES[code]),
+        .filter((code: Locale): boolean => code !== locale)
+        .map((code: Locale): string => OG_LOCALES[code]),
     },
     twitter: { card: "summary_large_image", title, description },
   };
@@ -103,6 +121,25 @@ export function limitTitle(title: string): string {
 export function localizedPath(locale: string, path: string): string {
   const clean: string = path === "/" ? "" : path;
   return `/${locale}${clean}`;
+}
+
+export function personJsonLd(
+  profile: PersonSource,
+  url: string,
+  locale: string,
+): PersonJsonLd {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: profile.name,
+    jobTitle: profile.headline,
+    url: absoluteUrl(url, localizedPath(locale, "/")),
+    sameAs: [profile.links.github, profile.links.linkedin],
+  };
+}
+
+export function serializeJsonLd(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, "\\u003c");
 }
 
 export function truncate(text: string, max: number): string {
