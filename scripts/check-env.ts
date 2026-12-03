@@ -3,6 +3,7 @@ import {
   type GithubConfigResult,
   readGithubConfig,
 } from "@/features/projects/github/config";
+import { getUrl } from "@/lib/seo";
 
 loadEnvConfig(process.cwd());
 
@@ -13,6 +14,14 @@ if (!result.ok) {
   console.error(
     "Copy .env.example to .env.local and fill them in (or set GH_DATA_SOURCE=fixture)",
   );
+  process.exit(1);
+}
+
+try {
+  getUrl(process.env);
+} catch (error: unknown) {
+  console.error(error instanceof Error ? error.message : error);
+  console.error("Add it to .env.local (see .env.example)");
   process.exit(1);
 }
 

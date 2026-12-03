@@ -123,20 +123,24 @@ export function buildSitemapEntries({
   const pages: SitemapPage[] = [
     { path: "/", lastModified: now },
     { path: "/projects", lastModified: now },
-    ...projects.map((project: SitemapProject): SitemapPage => ({
-      path: `/projects/${project.slug}`,
-      lastModified: new Date(project.pushedAt),
-    })),
+    ...projects.map(
+      (project: SitemapProject): SitemapPage => ({
+        path: `/projects/${project.slug}`,
+        lastModified: new Date(project.pushedAt),
+      }),
+    ),
   ];
 
   return routing.locales.flatMap((locale: Locale): SitemapEntry[] =>
-    pages.map((page: SitemapPage): SitemapEntry => ({
-      url: absoluteUrl(siteUrl, localizedPath(locale, page.path)),
-      lastModified: page.lastModified,
-      alternates: {
-        languages: buildAlternates(locale, page.path, siteUrl).languages,
-      },
-    })),
+    pages.map(
+      (page: SitemapPage): SitemapEntry => ({
+        url: absoluteUrl(siteUrl, localizedPath(locale, page.path)),
+        lastModified: page.lastModified,
+        alternates: {
+          languages: buildAlternates(locale, page.path, siteUrl).languages,
+        },
+      }),
+    ),
   );
 }
 

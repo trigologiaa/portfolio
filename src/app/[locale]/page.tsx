@@ -1,5 +1,7 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
+import { JsonLd } from "@/components/json-ld";
 import { Mdx } from "@/components/mdx/mdx";
 import { AboutSection } from "@/components/sections/about-section";
 import { ContactSection } from "@/components/sections/contact-section";
@@ -22,7 +24,39 @@ import {
 } from "@/lib/content";
 import type { CvInformation } from "@/lib/cv";
 import { getCv } from "@/lib/cv-server";
+import {
+  buildPageMetadata,
+  getUrl,
+  MAX_TITLE_LENGTH,
+  personJsonLd,
+} from "@/lib/seo";
+import { siteConfig } from "@/lib/site";
 import { socialLinks } from "@/lib/social-links";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const profile: Profile = getProfile(locale);
+  return {
+    ...buildPageMetadata({
+      locale,
+      path: "/",
+      title: `${profile.name} — ${profile.headline}`,
+      description: profile.pitch,
+      siteUrl: getUrl(),
+      siteName: siteConfig.name,
+    }),
+    title: {
+      absolute: `${profile.name} — ${profile.headline}`.slice(
+        0,
+        MAX_TITLE_LENGTH,
+      ),
+    },
+  };
+}
 
 export default async function Home({
   params,
@@ -41,6 +75,7 @@ export default async function Home({
   const { projects } = await getProjects(locale);
   return (
     <main id="content" className="mx-auto max-w-5xl px-4">
+      <JsonLd data={personJsonLd(profile, getUrl(), locale)} />
       <Hero profile={profile} cv={cv} />
       <AboutSection highlights={profile.highlights}>
         <Mdx source={aboutSource} />
