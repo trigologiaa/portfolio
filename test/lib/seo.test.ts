@@ -1,10 +1,11 @@
-import type { Metadata } from "next";
+import type { Metadata, MetadataRoute } from "next";
 import { describe, expect, it } from "vitest";
 import {
   type Alternates,
   absoluteUrl,
   buildAlternates,
   buildPageMetadata,
+  buildSitemapEntries,
   getUrl,
   limitTitle,
   localizedPath,
@@ -13,6 +14,8 @@ import {
   type PageMetadataInput,
   type PersonJsonLd,
   personJsonLd,
+  type SitemapEntry,
+  type SitemapProject,
   serializeJsonLd,
   truncate,
 } from "@/lib/seo";
@@ -121,6 +124,63 @@ describe("buildPageMetadata", (): void => {
   });
 });
 
+describe("buildSitemapEntries", (): void => {
+  const now: Date = new Date("2026-10-16T12:00:00Z");
+  const projects: SitemapProject[] = [
+    { slug: "shop-api", pushedAt: "2026-09-28T10:00:00Z" },
+    { slug: "chat-app", pushedAt: "2026-06-15T10:00:00Z" },
+  ];
+  const entries: MetadataRoute.Sitemap = buildSitemapEntries({
+    siteUrl: "https://ada.example.dev",
+    projects,
+    now,
+  });
+  const urls: string[] = entries.map(
+    (entry: SitemapEntry): string => entry.url,
+  );
+
+  it("lists the name, the projects page and every project in both languages", (): void => {
+    expect(entries).toHaveLength(2 * (2 + projects.length));
+    for (const locale of ["en", "es"]) {
+      expect(urls).toContain(`https://ada.example.dev/${locale}`);
+      expect(urls).toContain(`https://ada.example.dev/${locale}/projects`);
+      expect(urls).toContain(
+        `https://ada.example.dev/${locale}/projects/shop-api`,
+      );
+    }
+  });
+
+  it("points each entry to its translation", (): void => {
+    const home: SitemapEntry | undefined = entries.find(
+      (entry: SitemapEntry): boolean =>
+        entry.url === "https://ada.example.dev/en",
+    );
+    expect(home?.alternates?.languages).toMatchObject({
+      en: "https://ada.example.dev/en",
+      es: "https://ada.example.dev/es",
+    });
+  });
+
+  it("uses the last push as the modification date of a project", (): void => {
+    const entry: SitemapEntry | undefined = entries.find(
+      (item: SitemapEntry): boolean =>
+        item.url.endsWith("/en/projects/chat-app"),
+    );
+    expect(entry?.lastModified).toEqual(new Date("2026-06-15T10:00:00Z"));
+  });
+
+  it("uses the current date for the pages that list things", (): void => {
+    const entry: SitemapEntry | undefined = entries.find(
+      (item: SitemapEntry): boolean => item.url.endsWith("/en/projects"),
+    );
+    expect(entry?.lastModified).toEqual(now);
+  });
+
+  it("has no repeated address", (): void => {
+    expect(new Set(urls).size).toBe(urls.length);
+  });
+});
+
 describe("getUrl", (): void => {
   it("returns the address without a trailing slash", (): void => {
     expect(getUrl(siteEnv("https://ada.example.dev/"))).toBe(
@@ -132,12 +192,14 @@ describe("getUrl", (): void => {
   });
 
   it("fails naming the variable when it is not set", (): void => {
-    expect(() => getUrl({})).toThrow(/NEXT_PUBLIC_SITE_URL/);
-    expect(() => getUrl(siteEnv("   "))).toThrow(/NEXT_PUBLIC_SITE_URL/);
+    expect((): string => getUrl({})).toThrow(/NEXT_PUBLIC_SITE_URL/);
+    expect((): string => getUrl(siteEnv("   "))).toThrow(
+      /NEXT_PUBLIC_SITE_URL/,
+    );
   });
 
   it("fails naming the variable when it is not a valid address", (): void => {
-    expect(() => getUrl(siteEnv("ada.example.dev"))).toThrow(
+    expect((): string => getUrl(siteEnv("ada.example.dev"))).toThrow(
       /NEXT_PUBLIC_SITE_URL/,
     );
   });

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, MetadataRoute } from "next";
 import { hasLocale } from "next-intl";
 import { type Locale, routing } from "@/i18n/routing";
 
@@ -11,6 +11,24 @@ const OG_LOCALES: Record<Locale, string> = {
 
 export const MAX_TITLE_LENGTH: number = 60;
 export const MAX_DESCRIPTION_LENGTH: number = 160;
+
+export interface SitemapProject {
+  slug: string;
+  pushedAt: string;
+}
+
+export interface SitemapInput {
+  siteUrl: string;
+  projects: SitemapProject[];
+  now: Date;
+}
+
+interface SitemapPage {
+  path: string;
+  lastModified: Date;
+}
+
+export type SitemapEntry = MetadataRoute.Sitemap[number];
 
 export interface PageMetadataInput {
   locale: string;
@@ -68,7 +86,7 @@ export function buildAlternates(
 }
 
 export function buildPageMetadata(input: PageMetadataInput): Metadata {
-  const { locale, path, siteUrl, siteName } = input;
+  const { locale, path, siteUrl, siteName }: PageMetadataInput = input;
   const title: string = limitTitle(input.title);
   const description: string = truncate(
     input.description,
@@ -95,6 +113,31 @@ export function buildPageMetadata(input: PageMetadataInput): Metadata {
     },
     twitter: { card: "summary_large_image", title, description },
   };
+}
+
+export function buildSitemapEntries({
+  siteUrl,
+  projects,
+  now,
+}: SitemapInput): MetadataRoute.Sitemap {
+  const pages: SitemapPage[] = [
+    { path: "/", lastModified: now },
+    { path: "/projects", lastModified: now },
+    ...projects.map((project: SitemapProject): SitemapPage => ({
+      path: `/projects/${project.slug}`,
+      lastModified: new Date(project.pushedAt),
+    })),
+  ];
+
+  return routing.locales.flatMap((locale: Locale): SitemapEntry[] =>
+    pages.map((page: SitemapPage): SitemapEntry => ({
+      url: absoluteUrl(siteUrl, localizedPath(locale, page.path)),
+      lastModified: page.lastModified,
+      alternates: {
+        languages: buildAlternates(locale, page.path, siteUrl).languages,
+      },
+    })),
+  );
 }
 
 export function getUrl(
