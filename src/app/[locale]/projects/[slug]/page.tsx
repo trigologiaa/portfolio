@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { JSX } from "react/jsx-runtime";
 import { Mdx } from "@/components/mdx/mdx";
@@ -8,10 +9,37 @@ import {
   findProject,
   getAdjacentProjects,
 } from "@/features/projects/navigation";
+import {
+  getProjectSummary,
+  getProjectTitle,
+} from "@/features/projects/presentation";
 import { routing } from "@/i18n/routing";
+import { buildPageMetadata, getUrl } from "@/lib/seo";
+import { siteConfig } from "@/lib/site";
 
 interface PageProps {
   params: Promise<{ locale: string; slug: string }>;
+}
+
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
+  const { locale, slug } = await params;
+  const { projects } = await getProjects(locale);
+  const project: Project | null = findProject(projects, slug);
+  if (!project) {
+    return {};
+  }
+  return buildPageMetadata({
+    locale,
+    path: `/projects/${slug}`,
+    title: getProjectTitle(project),
+    description:
+      getProjectSummary(project) ??
+      `${getProjectTitle(project)} — ${siteConfig.name}`,
+    siteUrl: getUrl(),
+    siteName: siteConfig.name,
+  });
 }
 
 export async function generateStaticParams(): Promise<

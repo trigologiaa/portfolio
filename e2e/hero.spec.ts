@@ -26,11 +26,10 @@ test("there is exactly one h1", async ({ page }): Promise<void> => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
 });
 
-test("no CV button or photo appears while neither exists", async ({
+test("no photo appears while there is none", async ({
   page,
 }): Promise<void> => {
   await page.goto("/en");
-  await expect(page.getByRole("link", { name: "Download CV" })).toHaveCount(0);
   await expect(
     page.getByRole("region", { name: profileEn.name }).getByRole("img"),
   ).toHaveCount(0);

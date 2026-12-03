@@ -39,8 +39,11 @@
   },
   "Hero": {
     "viewProjects": "Ver proyectos",
-    "contact": "Contactarme",
-    "downloadCv": "Descargar CV"
+    "contact": "Contactarme"
+  },
+  "Cv": {
+    "download": "Descargar CV",
+    "meta": "PDF · {size}"
   },
   "About": {
     "title": "Sobre mí",
@@ -85,7 +88,8 @@
     "forks": "{count, plural, one {# fork} other {# forks}}",
     "emptyTitle": "Proyectos próximamente",
     "emptyDescription": "Estoy preparando esta sección. Mientras tanto podés ver mi trabajo en GitHub.",
-    "viewGithub": "Ver mi perfil de GitHub"
+    "viewGithub": "Ver mi perfil de GitHub",
+    "seoDescription": "Una selección de los proyectos que construí, con sus tecnologías, código y demos en vivo."
   },
   "Contact": {
     "title": "Contacto",

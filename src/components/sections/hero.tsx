@@ -4,15 +4,15 @@ import type { ReactElement } from "react";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import type { Profile } from "@/lib/content/schemas";
+import type { CvInformation } from "@/lib/cv";
+import { CvLink } from "../cv-link";
 
 interface HeroProps {
   profile: Pick<
     Profile,
     "name" | "headline" | "pitch" | "availability" | "photo"
   >;
-  cv?: {
-    href: string;
-  };
+  cv?: CvInformation | null;
 }
 
 export function Hero({ profile, cv }: HeroProps): ReactElement {
@@ -43,13 +43,7 @@ export function Hero({ profile, cv }: HeroProps): ReactElement {
           <Button asChild size="lg" variant="outline">
             <Link href="/#contact">{t("contact")}</Link>
           </Button>
-          {cv && (
-            <Button asChild size="lg" variant="ghost">
-              <a href={cv.href} download>
-                {t("downloadCv")}
-              </a>
-            </Button>
-          )}
+          {cv && <CvLink cv={cv} size="lg" variant="ghost" />}
         </div>
       </div>
       {profile.photo && (

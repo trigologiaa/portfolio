@@ -72,4 +72,31 @@ describe("ContactSection", (): void => {
       screen.getByRole("heading", { level: 2, name: "Contacto" }),
     ).toBeInTheDocument();
   });
+
+  it("offers the CV when there is one", (): void => {
+    renderWithProviders(
+      <ContactSection
+        email="ada@example.com"
+        links={links}
+        cv={{
+          href: "/cv/cv-en.pdf",
+          fileName: "CV-Ada-EN.pdf",
+          sizeLabel: "120 KB",
+        }}
+      />,
+    );
+    expect(screen.getByRole("link", { name: /Download CV/ })).toHaveAttribute(
+      "href",
+      "/cv/cv-en.pdf",
+    );
+  });
+
+  it("does not offer a CV link when there is none", (): void => {
+    renderWithProviders(
+      <ContactSection email="ada@example.com" links={links} />,
+    );
+    expect(
+      screen.queryByRole("link", { name: /Download CV/ }),
+    ).not.toBeInTheDocument();
+  });
 });

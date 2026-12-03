@@ -1,6 +1,11 @@
+import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import type React from "react";
 import { Link } from "@/i18n/navigation";
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 export default function NotFound(): React.JSX.Element {
   const t = useTranslations("NotFound");

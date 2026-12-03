@@ -39,8 +39,11 @@
   },
   "Hero": {
     "viewProjects": "View projects",
-    "contact": "Get in touch",
-    "downloadCv": "Download CV"
+    "contact": "Get in touch"
+  },
+  "Cv": {
+    "download": "Download CV",
+    "meta": "PDF · {size}"
   },
   "About": {
     "title": "About me",
@@ -85,7 +88,8 @@
     "forks": "{count, plural, one {# fork} other {# forks}}",
     "emptyTitle": "Projects coming soon",
     "emptyDescription": "I am preparing this section. In the meantime you can see my work on GitHub.",
-    "viewGithub": "See my GitHub profile"
+    "viewGithub": "See my GitHub profile",
+    "seoDescription": "A selection of the projects I have built, with their technologies, code and live demos."
   },
   "Contact": {
     "title": "Contact",

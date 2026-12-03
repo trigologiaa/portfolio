@@ -19,6 +19,7 @@ export default defineConfig({
     env: {
       CONTACT_DRY_RUN: "1",
       GH_DATA_SOURCE: "fixture",
+      NEXT_PUBLIC_SITE_URL: "http://localhost:3000",
     },
     url: `http://localhost:${port}`,
     reuseExistingServer: !process.env.CI,
