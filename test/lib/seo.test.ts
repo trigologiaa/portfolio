@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   absoluteUrl,
   buildAlternates,
+  buildPageMetadata,
   getUrl,
   limitTitle,
   localizedPath,
@@ -10,49 +11,14 @@ import {
   truncate,
 } from "@/lib/seo";
 
+const LONG_TITLE_LENGTH: number = 100;
+const OVERSIZED_REPEAT: number = 200;
 const SHORT_LIMIT: number = 50;
 const WORD_COUNT: number = 60;
-const LONG_TITLE_LENGTH: number = 100;
 
 function siteEnv(value: string): Record<string, string> {
   return Object.fromEntries([["NEXT_PUBLIC_SITE_URL", value]]);
 }
-
-describe("getUrl", (): void => {
-  it("returns the address without a trailing slash", (): void => {
-    expect(getUrl(siteEnv("https://ada.example.dev/"))).toBe(
-      "https://ada.example.dev",
-    );
-    expect(getUrl(siteEnv("http://localhost:3000"))).toBe(
-      "http://localhost:3000",
-    );
-  });
-
-  it("fails naming the variable when it is not set", (): void => {
-    expect(() => getUrl({})).toThrow(/NEXT_PUBLIC_SITE_URL/);
-    expect(() => getUrl(siteEnv("   "))).toThrow(/NEXT_PUBLIC_SITE_URL/);
-  });
-
-  it("fails naming the variable when it is not a valid address", (): void => {
-    expect(() => getUrl(siteEnv("ada.example.dev"))).toThrow(
-      /NEXT_PUBLIC_SITE_URL/,
-    );
-  });
-});
-
-describe("localizedPath", (): void => {
-  it("puts the language before the path", (): void => {
-    expect(localizedPath("en", "/projects")).toBe("/en/projects");
-    expect(localizedPath("es", "/projects/shop-api")).toBe(
-      "/es/projects/shop-api",
-    );
-  });
-
-  it("maps the home page to the language root, without a trailing slash", (): void => {
-    expect(localizedPath("en", "/")).toBe("/en");
-    expect(localizedPath("es", "")).toBe("/es");
-  });
-});
 
 describe("absoluteUrl", (): void => {
   it("joins the site address and a path", (): void => {
@@ -86,6 +52,113 @@ describe("buildAlternates", (): void => {
   });
 });
 
+describe("buildPageMetadata", (): void => {
+  const base = {
+    locale: "es",
+    path: "/projects",
+    title: "Todos los proyectos",
+    description: "Una selección de mis proyectos.",
+    siteUrl: "https://ada.example.dev",
+    siteName: "Ada Lovelace",
+  };
+
+  it("includes the title, the description and the alternates", (): void => {
+    const metadata = buildPageMetadata(base);
+    expect(metadata.title).toBe("Todos los proyectos");
+    expect(metadata.description).toBe("Una selección de mis proyectos.");
+    expect(metadata.alternates?.canonical).toBe(
+      "https://ada.example.dev/es/projects",
+    );
+    expect(metadata.alternates?.languages).toMatchObject({
+      en: "https://ada.example.dev/en/projects",
+    });
+  });
+
+  it("fills Open Graph and Twitter with the same information", (): void => {
+    const metadata = buildPageMetadata(base);
+    expect(metadata.openGraph).toMatchObject({
+      type: "website",
+      title: "Todos los proyectos",
+      description: "Una selección de mis proyectos.",
+      url: "https://ada.example.dev/es/projects",
+      siteName: "Ada Lovelace",
+      locale: "es_AR",
+    });
+    expect(metadata.twitter).toMatchObject({
+      card: "summary_large_image",
+      title: "Todos los proyectos",
+    });
+  });
+
+  it("lists the other languages as an alternate Open Graph locale", (): void => {
+    expect(buildPageMetadata(base).openGraph).toMatchObject({
+      alternateLocale: ["en_US"],
+    });
+  });
+
+  it("keeps the title and the description within the recommended length", (): void => {
+    const metadata = buildPageMetadata({
+      ...base,
+      title: "t".repeat(OVERSIZED_REPEAT),
+      description: "d ".repeat(OVERSIZED_REPEAT),
+    });
+    expect((metadata.title as string).length).toBeLessThanOrEqual(
+      MAX_TITLE_LENGTH,
+    );
+    expect((metadata.description as string).length).toBeLessThanOrEqual(
+      MAX_DESCRIPTION_LENGTH,
+    );
+  });
+});
+
+describe("getUrl", (): void => {
+  it("returns the address without a trailing slash", (): void => {
+    expect(getUrl(siteEnv("https://ada.example.dev/"))).toBe(
+      "https://ada.example.dev",
+    );
+    expect(getUrl(siteEnv("http://localhost:3000"))).toBe(
+      "http://localhost:3000",
+    );
+  });
+
+  it("fails naming the variable when it is not set", (): void => {
+    expect(() => getUrl({})).toThrow(/NEXT_PUBLIC_SITE_URL/);
+    expect(() => getUrl(siteEnv("   "))).toThrow(/NEXT_PUBLIC_SITE_URL/);
+  });
+
+  it("fails naming the variable when it is not a valid address", (): void => {
+    expect(() => getUrl(siteEnv("ada.example.dev"))).toThrow(
+      /NEXT_PUBLIC_SITE_URL/,
+    );
+  });
+});
+
+describe("limitTitle", (): void => {
+  it("keeps titles of up to 60 characters", (): void => {
+    expect(limitTitle("A short title")).toBe("A short title");
+  });
+
+  it("shortens longer titles to 60 characters", (): void => {
+    const result: string = limitTitle("x".repeat(LONG_TITLE_LENGTH));
+    expect(result.length).toBeLessThanOrEqual(MAX_TITLE_LENGTH);
+    expect(result.endsWith("…")).toBe(true);
+  });
+});
+
+describe("localizedPath", (): void => {
+  it("puts the language before the path", (): void => {
+    expect(localizedPath("en", "/projects")).toBe("/en/projects");
+    expect(localizedPath("es", "/projects/shop-api")).toBe(
+      "/es/projects/shop-api",
+    );
+  });
+
+  it("maps the home page to the language root, without a trailing slash", (): void => {
+    expect(localizedPath("en", "/")).toBe("/en");
+    expect(localizedPath("es", "")).toBe("/es");
+  });
+});
+
 describe("truncate", (): void => {
   it("leaves short text untouched", (): void => {
     expect(truncate("Short text", MAX_DESCRIPTION_LENGTH)).toBe("Short text");
@@ -107,17 +180,5 @@ describe("truncate", (): void => {
 
   it("returns an empty string for blank text", (): void => {
     expect(truncate("   ", MAX_DESCRIPTION_LENGTH)).toBe("");
-  });
-});
-
-describe("limitTitle", (): void => {
-  it("keeps titles of up to 60 characters", (): void => {
-    expect(limitTitle("A short title")).toBe("A short title");
-  });
-
-  it("shortens longer titles to 60 characters", (): void => {
-    const result: string = limitTitle("x".repeat(LONG_TITLE_LENGTH));
-    expect(result.length).toBeLessThanOrEqual(MAX_TITLE_LENGTH);
-    expect(result.endsWith("…")).toBe(true);
   });
 });
