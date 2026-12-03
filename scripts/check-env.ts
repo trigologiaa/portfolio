@@ -2,26 +2,32 @@ import { loadEnvConfig } from "@next/env";
 import {
   type GithubConfigResult,
   readGithubConfig,
-} from "@/features/projects/github/config";
-import { getUrl } from "@/lib/seo";
+} from "../src/features/projects/github/config";
+import { getUrl } from "../src/lib/seo";
 
 loadEnvConfig(process.cwd());
 
-const result: GithubConfigResult = readGithubConfig(process.env);
+const problems: string[] = [];
 
-if (!result.ok) {
-  console.error(`Missing environment variables: ${result.missing.join(", ")}`);
-  console.error(
-    "Copy .env.example to .env.local and fill them in (or set GH_DATA_SOURCE=fixture)",
-  );
-  process.exit(1);
+const github: GithubConfigResult = readGithubConfig(process.env);
+
+if (!github.ok) {
+  problems.push(`Missing environment variables: ${github.missing.join(", ")}`);
 }
 
 try {
   getUrl(process.env);
-} catch (error: unknown) {
-  console.error(error instanceof Error ? error.message : error);
-  console.error("Add it to .env.local (see .env.example)");
+} catch (error) {
+  problems.push(error instanceof Error ? error.message : String(error));
+}
+
+if (problems.length > 0) {
+  for (const problem of problems) {
+    console.error(problem);
+  }
+  console.error(
+    "Copy .env.example to .env.local and fill it in (or set GH_DATA_SOURCE=fixture for the GitHub data).",
+  );
   process.exit(1);
 }
 

@@ -7,6 +7,7 @@ on:
 
 env:
   GH_DATA_SOURCE: fixture
+  NEXT_PUBLIC_SITE_URL: http://localhost:3000
 
 jobs:
   ci:
